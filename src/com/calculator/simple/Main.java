@@ -1,12 +1,13 @@
 package com.calculator.simple;
 
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import java.util.Locale;
 
 public class Main extends Activity {
 
@@ -20,28 +21,26 @@ public class Main extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Create UI programmatically to avoid using R
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT));
         root.setPadding(16, 16, 16, 16);
-        root.setBackgroundColor(0xFF121212); // dark background
+        root.setBackgroundColor(0xFF121212);
 
-        // Display TextView
         display = new TextView(this);
         display.setText("0");
         display.setTextSize(48);
         display.setTextColor(0xFFFFFFFF);
-        display.setGravity(Gravity.END);
+        display.setGravity(View.TEXT_ALIGNMENT_END);
         display.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         display.setBackgroundColor(0xFF333333);
+        display.setPadding(24, 24, 24, 24);
         root.addView(display);
 
-        // GridLayout for buttons (4 columns)
         android.widget.GridLayout grid = new android.widget.GridLayout(this);
         grid.setColumnCount(4);
         grid.setLayoutParams(new android.widget.GridLayout.LayoutParams(
@@ -50,7 +49,6 @@ public class Main extends Activity {
         grid.setPadding(8, 8, 8, 8);
         root.addView(grid);
 
-        // Button texts in order (row-major)
         String[] buttonLabels = {
                 "7", "8", "9", "+",
                 "4", "5", "6", "-",
@@ -59,18 +57,15 @@ public class Main extends Activity {
                 "C", "⌫"
         };
 
-        for (int i = 0; i < buttonLabels.length; i++) {
-            String label = buttonLabels[i];
+        for (String label : buttonLabels) {
             Button btn = new Button(this);
             btn.setText(label);
             btn.setTextSize(32);
             btn.setBackgroundColor(0xFF333333);
             btn.setTextColor(0xFFFFFFFF);
-            android.widget.GridLayout.LayoutParams params = new android.widget.GridLayout.LayoutParams();
-            params.width = 0;
-            params.height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT;
-            params.columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f);
-            btn.setLayoutParams(params);
+            btn.setLayoutParams(new android.widget.GridLayout.LayoutParams(
+                    0,
+                    android.widget.GridLayout.LayoutParams.WRAP_CONTENT));
             btn.setOnClickListener(v -> handleButtonClick(label));
             grid.addView(btn);
         }
@@ -98,12 +93,16 @@ public class Main extends Activity {
             case "×":
             case "÷":
                 if (!currentInput.isEmpty()) {
-                    operand1 = Double.parseDouble(currentInput);
-                    operator = text;
-                    isNewCalculation = true;
+                    try {
+                        operand1 = Double.parseDouble(currentInput);
+                        operator = text;
+                        isNewCalculation = true;
+                    } catch (NumberFormatException e) {
+                        showError();
+                    }
                 }
                 break;
-            default: // digits or decimal point
+            default:
                 if (isNewCalculation) {
                     currentInput = text;
                     isNewCalculation = false;
@@ -142,10 +141,7 @@ public class Main extends Activity {
                     break;
             }
 
-            // Format result to remove trailing zeros
-            String formatted = String.format(java.util.Locale.US, "%.10f", result);
-            formatted = StringUtil.replaceTrailingZeros(formatted);
-            currentInput = formatted;
+            currentInput = formatResult(result);
             display.setText(currentInput);
 
             operand1 = result;
@@ -153,9 +149,16 @@ public class Main extends Activity {
             isNewCalculation = true;
 
         } catch (NumberFormatException e) {
-            display.setText("Error");
-            resetState();
+            showError();
         }
+    }
+
+    private String formatResult(double value) {
+        String s = String.format(Locale.US, "%.10f", value);
+        int i = s.length() - 1;
+        while (i > 0 && s.charAt(i) == '0') i--;
+        if (i >= 0 && s.charAt(i) == '.') i--;
+        return s.substring(0, i + 1);
     }
 
     private void resetState() {
@@ -173,13 +176,9 @@ public class Main extends Activity {
         }
     }
 
-    // Helper to remove trailing zeros and dot
-    private static class StringUtil {
-        static String replaceTrailingZeros(String s) {
-            int i = s.length() - 1;
-            while (i > 0 && s.charAt(i) == '0') i--;
-            if (i >= 0 && s.charAt(i) == '.') i--;
-            return s.substring(0, i + 1);
-        }
+    private void showError() {
+        display.setText("Error");
+        Toast.makeText(Main.this, "خطأ في الحساب", Toast.LENGTH_SHORT).show();
+        resetState();
     }
 }
