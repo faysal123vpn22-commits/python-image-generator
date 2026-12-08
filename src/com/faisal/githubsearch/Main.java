@@ -4,11 +4,11 @@ import android.app.Activity;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ArrayAdapter;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,8 +24,8 @@ import java.util.ArrayList;
 public class Main extends Activity {
     EditText etQuery;
     Button btnSearch;
-    ListView lvResults;
-    ArrayAdapter<String> adapter;
+    LinearLayout resultsContainer;
+    ScrollView scrollView;
     ArrayList<String> results = new ArrayList<>();
 
     @Override
@@ -50,11 +50,11 @@ public class Main extends Activity {
         btnSearch.setText("بحث");
         root.addView(btnSearch);
 
-        lvResults = new ListView(this);
-        root.addView(lvResults);
-
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, results);
-        lvResults.setAdapter(adapter);
+        scrollView = new ScrollView(this);
+        resultsContainer = new LinearLayout(this);
+        resultsContainer.setOrientation(LinearLayout.VERTICAL);
+        scrollView.addView(resultsContainer);
+        root.addView(scrollView);
 
         btnSearch.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -62,7 +62,7 @@ public class Main extends Activity {
                 String q = etQuery.getText().toString().trim();
                 if (!q.isEmpty()) {
                     results.clear();
-                    adapter.notifyDataSetChanged();
+                    resultsContainer.removeAllViews();
                     new GitHubSearchTask().execute("https://api.github.com/search/repositories?q=" + q + "&per_page=10");
                 } else {
                     Toast.makeText(Main.this, "أكتب كلمة بحث", Toast.LENGTH_SHORT).show();
@@ -114,9 +114,15 @@ public class Main extends Activity {
                     String desc = item.optString("description", "لا يوجد وصف");
                     int stars = item.getInt("stargazers_count");
                     String lang = item.optString("language", "غير محدد");
-                    results.add(name + "\n" + desc + "\n⭐ " + stars + " | " + lang);
+                    String text = name + "\n" + desc + "\n⭐ " + stars + " | " + lang;
+                    results.add(text);
+
+                    TextView tv = new TextView(Main.this);
+                    tv.setText(text);
+                    tv.setTextSize(16);
+                    tv.setPadding(0, 8, 0, 8);
+                    resultsContainer.addView(tv);
                 }
-                adapter.notifyDataSetChanged();
                 if (results.isEmpty()) {
                     Toast.makeText(Main.this, "لا توجد نتائج", Toast.LENGTH_SHORT).show();
                 }
