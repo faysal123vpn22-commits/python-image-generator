@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -27,10 +26,12 @@ public class Main extends Activity {
     LinearLayout resultsContainer;
     ScrollView scrollView;
     ArrayList<String> results = new ArrayList<>();
+    private Activity activity;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activity = this;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -63,9 +64,9 @@ public class Main extends Activity {
                 if (!q.isEmpty()) {
                     results.clear();
                     resultsContainer.removeAllViews();
-                    new GitHubSearchTask().execute("https://api.github.com/search/repositories?q=" + q + "&per_page=10");
+                    new GitHubSearchTask(activity).execute("https://api.github.com/search/repositories?q=" + q + "&per_page=10");
                 } else {
-                    Toast.makeText(Main.this, "أكتب كلمة بحث", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(activity, "أكتب كلمة بحث", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -74,6 +75,12 @@ public class Main extends Activity {
     }
 
     private class GitHubSearchTask extends AsyncTask<String, Void, String> {
+        private final Activity ctx;
+
+        GitHubSearchTask(Activity activity) {
+            this.ctx = activity;
+        }
+
         @Override
         protected String doInBackground(String... urls) {
             try {
@@ -102,7 +109,7 @@ public class Main extends Activity {
         @Override
         protected void onPostExecute(String json) {
             if (json.startsWith("ERROR")) {
-                Toast.makeText(Main.this, json, Toast.LENGTH_LONG).show();
+                Toast.makeText(ctx, json, Toast.LENGTH_LONG).show();
                 return;
             }
             try {
@@ -117,17 +124,17 @@ public class Main extends Activity {
                     String text = name + "\n" + desc + "\n⭐ " + stars + " | " + lang;
                     results.add(text);
 
-                    TextView tv = new TextView(Main.this);
+                    TextView tv = new TextView(ctx);
                     tv.setText(text);
                     tv.setTextSize(16);
                     tv.setPadding(0, 8, 0, 8);
                     resultsContainer.addView(tv);
                 }
                 if (results.isEmpty()) {
-                    Toast.makeText(Main.this, "لا توجد نتائج", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, "لا توجد نتائج", Toast.LENGTH_SHORT).show();
                 }
             } catch (Exception e) {
-                Toast.makeText(Main.this, "خطأ في التحليل: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(ctx, "خطأ في التحليل: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
     }
