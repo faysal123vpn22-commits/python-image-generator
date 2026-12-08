@@ -1,8 +1,12 @@
 package com.faisal.advancedcalculator;
 
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
@@ -16,73 +20,175 @@ public class Main extends Activity {
     private TextView tvExpression;
     private TextView tvResult;
     private TextView tvHistory;
+    private ScrollView historyScroll;
     private StringBuilder currentExpression = new StringBuilder();
     private boolean isResultDisplayed = false;
     private boolean isDegreeMode = true;
     private final List<String> history = new ArrayList<>();
     private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#.##########");
+    private double memoryValue = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        tvExpression = findViewById(R.id.tvExpression);
-        tvResult = findViewById(R.id.tvResult);
-        tvHistory = findViewById(R.id.tvHistory);
-
-        setupNumberButtons();
-        setupOperatorButtons();
-        setupFunctionButtons();
-        setupControlButtons();
+        buildUI();
     }
 
-    private void setupNumberButtons() {
-        int[] numberIds = {
-            R.id.btn0, R.id.btn1, R.id.btn2, R.id.btn3, R.id.btn4,
-            R.id.btn5, R.id.btn6, R.id.btn7, R.id.btn8, R.id.btn9,
-            R.id.btnDot
-        };
-        for (int id : numberIds) {
-            Button btn = findViewById(id);
-            btn.setOnClickListener(v -> onNumberClick(((Button) v).getText().toString()));
+    private void buildUI() {
+        // Main vertical layout
+        LinearLayout mainLayout = new LinearLayout(this);
+        mainLayout.setOrientation(LinearLayout.VERTICAL);
+        mainLayout.setPadding(16, 16, 16, 16);
+        mainLayout.setBackgroundColor(0xFF1E1E1E);
+
+        // Expression display
+        tvExpression = new TextView(this);
+        tvExpression.setText("0");
+        tvExpression.setTextSize(28);
+        tvExpression.setTextColor(0xFFBBBBBB);
+        tvExpression.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        tvExpression.setPadding(12, 12, 12, 12);
+        tvExpression.setMinHeight(80);
+        mainLayout.addView(tvExpression);
+
+        // Result display
+        tvResult = new TextView(this);
+        tvResult.setText("0");
+        tvResult.setTextSize(40);
+        tvResult.setTextColor(0xFF00E676);
+        tvResult.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        tvResult.setPadding(12, 8, 12, 8);
+        tvResult.setMinHeight(70);
+        mainLayout.addView(tvResult);
+
+        // History area (initially hidden)
+        historyScroll = new ScrollView(this);
+        historyScroll.setVisibility(View.GONE);
+        historyScroll.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        
+        tvHistory = new TextView(this);
+        tvHistory.setText("لا يوجد سجل");
+        tvHistory.setTextSize(16);
+        tvHistory.setTextColor(0xFF888888);
+        tvHistory.setPadding(12, 12, 12, 12);
+        tvHistory.setGravity(Gravity.START | Gravity.TOP);
+        historyScroll.addView(tvHistory);
+        mainLayout.addView(historyScroll);
+
+        // Button grid container
+        LinearLayout buttonGrid = new LinearLayout(this);
+        buttonGrid.setOrientation(LinearLayout.VERTICAL);
+        buttonGrid.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 3f));
+        mainLayout.addView(buttonGrid);
+
+        // Row 1: Memory & Control
+        addButtonRow(buttonGrid, new String[]{"MC", "MR", "M+", "M-", "C", "⌫", "HIST", "DEG/RAD"}, 
+            new int[]{0xFF333333, 0xFF333333, 0xFF333333, 0xFF333333, 0xFFD32F2F, 0xFFD32F2F, 0xFF333333, 0xFF333333});
+
+        // Row 2: Functions
+        addButtonRow(buttonGrid, new String[]{"sin", "cos", "tan", "asin", "acos", "atan", "log", "ln"},
+            new int[]{0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242});
+
+        // Row 3: More functions
+        addButtonRow(buttonGrid, new String[]{"√", "x²", "xʸ", "x!", "|x|", "exp", "π", "e"},
+            new int[]{0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242});
+
+        // Row 4: Parentheses & operators
+        addButtonRow(buttonGrid, new String[]{"(", ")", "%", "^", "7", "8", "9", "÷"},
+            new int[]{0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF2D2D2D, 0xFF2D2D2D, 0xFF2D2D2D, 0xFFFF6D00});
+
+        // Row 5
+        addButtonRow(buttonGrid, new String[]{"4", "5", "6", "×", "1", "2", "3", "-"},
+            new int[]{0xFF2D2D2D, 0xFF2D2D2D, 0xFF2D2D2D, 0xFFFF6D00, 0xFF2D2D2D, 0xFF2D2D2D, 0xFF2D2D2D, 0xFFFF6D00});
+
+        // Row 6
+        addButtonRow(buttonGrid, new String[]{"0", ".", "=", "+"},
+            new int[]{0xFF2D2D2D, 0xFF2D2D2D, 0xFF00C853, 0xFFFF6D00}, 
+            new float[]{2f, 1f, 2f, 1f});
+
+        setContentView(mainLayout);
+    }
+
+    private void addButtonRow(LinearLayout parent, String[] labels, int[] colors) {
+        addButtonRow(parent, labels, colors, null);
+    }
+
+    private void addButtonRow(LinearLayout parent, String[] labels, int[] colors, float[] weights) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        parent.addView(row);
+
+        for (int i = 0; i < labels.length; i++) {
+            Button btn = new Button(this);
+            btn.setText(labels[i]);
+            btn.setTextSize(18);
+            btn.setTextColor(0xFFFFFFFF);
+            btn.setBackgroundColor(colors[i]);
+            btn.setPadding(8, 16, 8, 16);
+            btn.setAllCaps(false);
+            
+            LinearLayout.LayoutParams params;
+            if (weights != null && i < weights.length) {
+                params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weights[i]);
+            } else {
+                params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            }
+            params.setMargins(4, 4, 4, 4);
+            btn.setLayoutParams(params);
+            
+            btn.setOnClickListener(v -> onButtonClick(((Button) v).getText().toString()));
+            row.addView(btn);
         }
     }
 
-    private void setupOperatorButtons() {
-        int[] operatorIds = {
-            R.id.btnAdd, R.id.btnSub, R.id.btnMul, R.id.btnDiv,
-            R.id.btnMod, R.id.btnPow, R.id.btnLParen, R.id.btnRParen
-        };
-        for (int id : operatorIds) {
-            Button btn = findViewById(id);
-            btn.setOnClickListener(v -> onOperatorClick(((Button) v).getText().toString()));
+    private void onButtonClick(String label) {
+        switch (label) {
+            case "0": case "1": case "2": case "3": case "4":
+            case "5": case "6": case "7": case "8": case "9":
+            case ".":
+                onNumberClick(label);
+                break;
+            case "+": case "-": case "×": case "÷": case "%": case "^":
+            case "(": case ")":
+                onOperatorClick(label);
+                break;
+            case "sin": case "cos": case "tan":
+            case "asin": case "acos": case "atan":
+            case "log": case "ln": case "√":
+            case "|x|": case "exp": case "x²": case "xʸ": case "x!":
+            case "π": case "e":
+            case "DEG/RAD":
+                onFunctionClick(label);
+                break;
+            case "=":
+                onEqualsClick();
+                break;
+            case "C":
+                onClearClick();
+                break;
+            case "⌫":
+                onBackspaceClick();
+                break;
+            case "HIST":
+                toggleHistory();
+                break;
+            case "MC":
+                memoryClear();
+                break;
+            case "MR":
+                memoryRecall();
+                break;
+            case "M+":
+                memoryAdd();
+                break;
+            case "M-":
+                memorySub();
+                break;
         }
-    }
-
-    private void setupFunctionButtons() {
-        int[] functionIds = {
-            R.id.btnSin, R.id.btnCos, R.id.btnTan,
-            R.id.btnAsin, R.id.btnAcos, R.id.btnAtan,
-            R.id.btnLog, R.id.btnLn, R.id.btnSqrt,
-            R.id.btnFactorial, R.id.btnAbs, R.id.btnExp,
-            R.id.btnPi, R.id.btnE, R.id.btnDegRad
-        };
-        for (int id : functionIds) {
-            Button btn = findViewById(id);
-            btn.setOnClickListener(v -> onFunctionClick(((Button) v).getText().toString()));
-        }
-    }
-
-    private void setupControlButtons() {
-        findViewById(R.id.btnEquals).setOnClickListener(v -> onEqualsClick());
-        findViewById(R.id.btnClear).setOnClickListener(v -> onClearClick());
-        findViewById(R.id.btnBackspace).setOnClickListener(v -> onBackspaceClick());
-        findViewById(R.id.btnHistory).setOnClickListener(v -> toggleHistory());
-        findViewById(R.id.btnMemoryAdd).setOnClickListener(v -> memoryAdd());
-        findViewById(R.id.btnMemorySub).setOnClickListener(v -> memorySub());
-        findViewById(R.id.btnMemoryRecall).setOnClickListener(v -> memoryRecall());
-        findViewById(R.id.btnMemoryClear).setOnClickListener(v -> memoryClear());
     }
 
     private void onNumberClick(String input) {
@@ -98,11 +204,15 @@ public class Main extends Activity {
         if (isResultDisplayed) {
             isResultDisplayed = false;
         }
+        String internalOp = op;
+        if ("×".equals(op)) internalOp = "*";
+        else if ("÷".equals(op)) internalOp = "/";
+        
         String lastChar = currentExpression.length() > 0 ? currentExpression.substring(currentExpression.length() - 1) : "";
         if ("+-*/%^".contains(lastChar)) {
             currentExpression.setLength(currentExpression.length() - 1);
         }
-        currentExpression.append(op);
+        currentExpression.append(internalOp);
         updateExpressionDisplay();
     }
 
@@ -116,7 +226,13 @@ public class Main extends Activity {
             case "asin": case "acos": case "atan":
             case "log": case "ln": case "√":
             case "|x|": case "exp": case "x!":
-                currentExpression.append(func).append("(");
+                String internalFunc = func;
+                if ("√".equals(func)) internalFunc = "sqrt";
+                else if ("x²".equals(func)) internalFunc = "pow2";
+                else if ("xʸ".equals(func)) internalFunc = "^";
+                else if ("x!".equals(func)) internalFunc = "factorial";
+                else if ("|x|".equals(func)) internalFunc = "abs";
+                currentExpression.append(internalFunc).append("(");
                 break;
             case "π":
                 currentExpression.append("π");
@@ -138,9 +254,15 @@ public class Main extends Activity {
 
         try {
             double result = evaluateExpression(expr);
-            String resultStr = DECIMAL_FORMAT.format(result);
-            tvResult.setText(resultStr);
-            addToHistory(expr + " = " + resultStr);
+            if (Double.isNaN(result)) {
+                tvResult.setText("خطأ");
+            } else if (Double.isInfinite(result)) {
+                tvResult.setText("∞");
+            } else {
+                String resultStr = DECIMAL_FORMAT.format(result);
+                tvResult.setText(resultStr);
+                addToHistory(expr + " = " + resultStr);
+            }
             isResultDisplayed = true;
         } catch (Exception e) {
             tvResult.setText("خطأ");
@@ -162,15 +284,15 @@ public class Main extends Activity {
     }
 
     private void toggleHistory() {
-        if (tvHistory.getVisibility() == View.VISIBLE) {
-            tvHistory.setVisibility(View.GONE);
+        if (historyScroll.getVisibility() == View.VISIBLE) {
+            historyScroll.setVisibility(View.GONE);
         } else {
             StringBuilder hist = new StringBuilder();
             for (int i = history.size() - 1; i >= 0; i--) {
                 hist.append(history.get(i)).append("\n");
             }
             tvHistory.setText(hist.length() > 0 ? hist.toString() : "لا يوجد سجل");
-            tvHistory.setVisibility(View.VISIBLE);
+            historyScroll.setVisibility(View.VISIBLE);
         }
     }
 
@@ -179,7 +301,6 @@ public class Main extends Activity {
         if (history.size() > 50) history.remove(0);
     }
 
-    private double memoryValue = 0;
     private void memoryAdd() {
         try {
             memoryValue += Double.parseDouble(tvResult.getText().toString());
@@ -207,6 +328,7 @@ public class Main extends Activity {
             .replace("/", "÷")
             .replace("^", "^")
             .replace("sqrt", "√")
+            .replace("pow2", "²")
             .replace("factorial", "!")
             .replace("abs", "|x|");
         tvExpression.setText(expr.isEmpty() ? "0" : expr);
@@ -313,7 +435,7 @@ public class Main extends Activity {
         return "sin".equals(s) || "cos".equals(s) || "tan".equals(s) ||
                "asin".equals(s) || "acos".equals(s) || "atan".equals(s) ||
                "log".equals(s) || "ln".equals(s) || "sqrt".equals(s) ||
-               "abs".equals(s) || "exp".equals(s) || "factorial".equals(s);
+               "abs".equals(s) || "exp".equals(s) || "factorial".equals(s) || "pow2".equals(s);
     }
 
     private double evaluateRPN(List<String> rpn) {
@@ -364,6 +486,7 @@ public class Main extends Activity {
             case "abs": return Math.abs(a);
             case "exp": return Math.exp(a);
             case "factorial": return factorial((long) a);
+            case "pow2": return a * a;
             default: return Double.NaN;
         }
     }
