@@ -1,13 +1,15 @@
 package com.calculator.simple;
 
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
-import java.util.Locale;
+import android.widget.GridLayout;
+import android.widget.GridLayout.LayoutParams;
 
 public class Main extends Activity {
 
@@ -33,7 +35,7 @@ public class Main extends Activity {
         display.setText("0");
         display.setTextSize(48);
         display.setTextColor(0xFFFFFFFF);
-        display.setGravity(View.TEXT_ALIGNMENT_END);
+        display.setGravity(Gravity.END);
         display.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -41,11 +43,11 @@ public class Main extends Activity {
         display.setPadding(24, 24, 24, 24);
         root.addView(display);
 
-        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        GridLayout grid = new GridLayout(this);
         grid.setColumnCount(4);
-        grid.setLayoutParams(new android.widget.GridLayout.LayoutParams(
-                android.widget.GridLayout.LayoutParams.MATCH_PARENT,
-                android.widget.GridLayout.LayoutParams.WRAP_CONTENT));
+        grid.setLayoutParams(new LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT));
         grid.setPadding(8, 8, 8, 8);
         root.addView(grid);
 
@@ -63,9 +65,9 @@ public class Main extends Activity {
             btn.setTextSize(32);
             btn.setBackgroundColor(0xFF333333);
             btn.setTextColor(0xFFFFFFFF);
-            btn.setLayoutParams(new android.widget.GridLayout.LayoutParams(
-                    0,
-                    android.widget.GridLayout.LayoutParams.WRAP_CONTENT));
+            btn.setLayoutParams(new LayoutParams(
+                    LayoutParams.WRAP_CONTENT,
+                    LayoutParams.WRAP_CONTENT));
             btn.setOnClickListener(v -> handleButtonClick(label));
             grid.addView(btn);
         }
@@ -178,7 +180,7 @@ public class Main extends Activity {
 
     private void showError() {
         display.setText("Error");
-        Toast.makeText(Main.this, "خطأ في الحساب", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "خطأ في الحساب", Toast.LENGTH_SHORT).show();
         resetState();
     }
 }
