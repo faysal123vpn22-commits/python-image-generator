@@ -8,8 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
-import android.widget.GridLayout;
-import android.widget.GridLayout.LayoutParams;
+import java.util.Locale;
 
 public class Main extends Activity {
 
@@ -43,33 +42,36 @@ public class Main extends Activity {
         display.setPadding(24, 24, 24, 24);
         root.addView(display);
 
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        grid.setLayoutParams(new LayoutParams(
-                LayoutParams.MATCH_PARENT,
-                LayoutParams.WRAP_CONTENT));
-        grid.setPadding(8, 8, 8, 8);
-        root.addView(grid);
-
-        String[] buttonLabels = {
-                "7", "8", "9", "+",
-                "4", "5", "6", "-",
-                "1", "2", "3", "×",
-                "0", ".", "=", "÷",
-                "C", "⌫"
+        String[][] rows = {
+                {"7", "8", "9", "+"},
+                {"4", "5", "6", "-"},
+                {"1", "2", "3", "×"},
+                {"0", ".", "=", "÷"},
+                {"C", "⌫"}
         };
 
-        for (String label : buttonLabels) {
-            Button btn = new Button(this);
-            btn.setText(label);
-            btn.setTextSize(32);
-            btn.setBackgroundColor(0xFF333333);
-            btn.setTextColor(0xFFFFFFFF);
-            btn.setLayoutParams(new LayoutParams(
-                    LayoutParams.WRAP_CONTENT,
-                    LayoutParams.WRAP_CONTENT));
-            btn.setOnClickListener(v -> handleButtonClick(label));
-            grid.addView(btn);
+        for (String[] row : rows) {
+            LinearLayout rowLayout = new LinearLayout(this);
+            rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+            rowLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            rowLayout.setPadding(4, 4, 4, 4);
+
+            for (String label : row) {
+                Button btn = new Button(this);
+                btn.setText(label);
+                btn.setTextSize(32);
+                btn.setBackgroundColor(0xFF333333);
+                btn.setTextColor(0xFFFFFFFF);
+                LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT);
+                btnParams.weight = 1;
+                btn.setLayoutParams(btnParams);
+                btn.setOnClickListener(v -> handleButtonClick(label));
+                rowLayout.addView(btn);
+            }
+            root.addView(rowLayout);
         }
 
         setContentView(root);
