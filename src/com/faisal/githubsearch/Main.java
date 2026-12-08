@@ -1,0 +1,128 @@
+package com.faisal.githubsearch;
+
+import android.app.Activity;
+import android.os.AsyncTask;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+
+public class Main extends Activity {
+    EditText etQuery;
+    Button btnSearch;
+    ListView lvResults;
+    ArrayAdapter<String> adapter;
+    ArrayList<String> results = new ArrayList<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(20, 20, 20, 20);
+
+        TextView title = new TextView(this);
+        title.setText("بحث في GitHub عن وكلاء ذكاء اصطناعي");
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        root.addView(title);
+
+        etQuery = new EditText(this);
+        etQuery.setHint("أكتب كلمة بحث (مثال: AI agent)");
+        root.addView(etQuery);
+
+        btnSearch = new Button(this);
+        btnSearch.setText("بحث");
+        root.addView(btnSearch);
+
+        lvResults = new ListView(this);
+        root.addView(lvResults);
+
+        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, results);
+        lvResults.setAdapter(adapter);
+
+        btnSearch.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String q = etQuery.getText().toString().trim();
+                if (!q.isEmpty()) {
+                    results.clear();
+                    adapter.notifyDataSetChanged();
+                    new GitHubSearchTask().execute("https://api.github.com/search/repositories?q=" + q + "&per_page=10");
+                } else {
+                    Toast.makeText(Main.this, "أكتب كلمة بحث", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        setContentView(root);
+    }
+
+    private class GitHubSearchTask extends AsyncTask<String, Void, String> {
+        @Override
+        protected String doInBackground(String... urls) {
+            try {
+                URL url = new URL(urls[0]);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+                conn.setRequestProperty("User-Agent", "FaisalAndroidApp");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
+
+                BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = in.readLine()) != null) {
+                    sb.append(line);
+                }
+                in.close();
+                conn.disconnect();
+                return sb.toString();
+            } catch (Exception e) {
+                return "ERROR: " + e.getMessage();
+            }
+        }
+
+        @Override
+        protected void onPostExecute(String json) {
+            if (json.startsWith("ERROR")) {
+                Toast.makeText(Main.this, json, Toast.LENGTH_LONG).show();
+                return;
+            }
+            try {
+                JSONObject root = new JSONObject(json);
+                JSONArray items = root.getJSONArray("items");
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject item = items.getJSONObject(i);
+                    String name = item.getString("full_name");
+                    String desc = item.optString("description", "لا يوجد وصف");
+                    int stars = item.getInt("stargazers_count");
+                    String lang = item.optString("language", "غير محدد");
+                    results.add(name + "\n" + desc + "\n⭐ " + stars + " | " + lang);
+                }
+                adapter.notifyDataSetChanged();
+                if (results.isEmpty()) {
+                    Toast.makeText(Main.this, "لا توجد نتائج", Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(Main.this, "خطأ في التحليل: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+}
