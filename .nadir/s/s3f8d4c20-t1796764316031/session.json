@@ -1,1 +1,1 @@
-{"phase": "starting", "engine": "grex", "model": "deepseek/deepseek-v4:free", "updated": 1796764331, "events": [], "step": "تهيئة البيئة"}
+{"phase": "running", "engine": "grex", "model": "deepseek/deepseek-v4:free", "updated": 1796764333, "events": [{"id": 1, "kind": "think", "text": "المشغّل بدأ — تهيئة البيئة", "at": 1796764333}], "step": "بدء"}
