@@ -1,6 +1,7 @@
 package com.calculator.simple;
 
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -26,18 +27,18 @@ public class Main extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT));
         root.setPadding(16, 16, 16, 16);
-        root.setBackgroundColor(0x121212); // dark background
+        root.setBackgroundColor(0xFF121212); // dark background
 
         // Display TextView
         display = new TextView(this);
         display.setText("0");
         display.setTextSize(48);
         display.setTextColor(0xFFFFFFFF);
-        display.setGravity(View.TEXT_ALIGNMENT_END);
+        display.setGravity(Gravity.END);
         display.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        display.setBackgroundColor(0x333333);
+        display.setBackgroundColor(0xFF333333);
         root.addView(display);
 
         // GridLayout for buttons (4 columns)
@@ -63,11 +64,13 @@ public class Main extends Activity {
             Button btn = new Button(this);
             btn.setText(label);
             btn.setTextSize(32);
-            btn.setBackgroundColor(0x333333);
+            btn.setBackgroundColor(0xFF333333);
             btn.setTextColor(0xFFFFFFFF);
-            btn.setLayoutParams(new android.widget.GridLayout.LayoutParams(
-                    0, // width = 0 means match_parent to column
-                    android.widget.GridLayout.LayoutParams.WRAP_CONTENT));
+            android.widget.GridLayout.LayoutParams params = new android.widget.GridLayout.LayoutParams();
+            params.width = 0;
+            params.height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT;
+            params.columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f);
+            btn.setLayoutParams(params);
             btn.setOnClickListener(v -> handleButtonClick(label));
             grid.addView(btn);
         }
@@ -140,9 +143,9 @@ public class Main extends Activity {
             }
 
             // Format result to remove trailing zeros
-            currentInput = String.format(java.util.Locale.US, "%.10f", result)
-                    .replaceTrailingZeros()
-                    .replaceTrailingDot();
+            String formatted = String.format(java.util.Locale.US, "%.10f", result);
+            formatted = StringUtil.replaceTrailingZeros(formatted);
+            currentInput = formatted;
             display.setText(currentInput);
 
             operand1 = result;
