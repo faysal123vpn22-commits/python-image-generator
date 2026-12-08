@@ -35,13 +35,11 @@ public class Main extends Activity {
     }
 
     private void buildUI() {
-        // Main vertical layout
         LinearLayout mainLayout = new LinearLayout(this);
         mainLayout.setOrientation(LinearLayout.VERTICAL);
         mainLayout.setPadding(16, 16, 16, 16);
         mainLayout.setBackgroundColor(0xFF1E1E1E);
 
-        // Expression display
         tvExpression = new TextView(this);
         tvExpression.setText("0");
         tvExpression.setTextSize(28);
@@ -51,7 +49,6 @@ public class Main extends Activity {
         tvExpression.setMinHeight(80);
         mainLayout.addView(tvExpression);
 
-        // Result display
         tvResult = new TextView(this);
         tvResult.setText("0");
         tvResult.setTextSize(40);
@@ -61,7 +58,6 @@ public class Main extends Activity {
         tvResult.setMinHeight(70);
         mainLayout.addView(tvResult);
 
-        // History area (initially hidden)
         historyScroll = new ScrollView(this);
         historyScroll.setVisibility(View.GONE);
         historyScroll.setLayoutParams(new LinearLayout.LayoutParams(
@@ -76,34 +72,27 @@ public class Main extends Activity {
         historyScroll.addView(tvHistory);
         mainLayout.addView(historyScroll);
 
-        // Button grid container
         LinearLayout buttonGrid = new LinearLayout(this);
         buttonGrid.setOrientation(LinearLayout.VERTICAL);
         buttonGrid.setLayoutParams(new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 3f));
         mainLayout.addView(buttonGrid);
 
-        // Row 1: Memory & Control
         addButtonRow(buttonGrid, new String[]{"MC", "MR", "M+", "M-", "C", "⌫", "HIST", "DEG/RAD"}, 
             new int[]{0xFF333333, 0xFF333333, 0xFF333333, 0xFF333333, 0xFFD32F2F, 0xFFD32F2F, 0xFF333333, 0xFF333333});
 
-        // Row 2: Functions
         addButtonRow(buttonGrid, new String[]{"sin", "cos", "tan", "asin", "acos", "atan", "log", "ln"},
             new int[]{0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242});
 
-        // Row 3: More functions
         addButtonRow(buttonGrid, new String[]{"√", "x²", "xʸ", "x!", "|x|", "exp", "π", "e"},
             new int[]{0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242});
 
-        // Row 4: Parentheses & operators
         addButtonRow(buttonGrid, new String[]{"(", ")", "%", "^", "7", "8", "9", "÷"},
             new int[]{0xFF424242, 0xFF424242, 0xFF424242, 0xFF424242, 0xFF2D2D2D, 0xFF2D2D2D, 0xFF2D2D2D, 0xFFFF6D00});
 
-        // Row 5
         addButtonRow(buttonGrid, new String[]{"4", "5", "6", "×", "1", "2", "3", "-"},
             new int[]{0xFF2D2D2D, 0xFF2D2D2D, 0xFF2D2D2D, 0xFFFF6D00, 0xFF2D2D2D, 0xFF2D2D2D, 0xFF2D2D2D, 0xFFFF6D00});
 
-        // Row 6
         addButtonRow(buttonGrid, new String[]{"0", ".", "=", "+"},
             new int[]{0xFF2D2D2D, 0xFF2D2D2D, 0xFF00C853, 0xFFFF6D00}, 
             new float[]{2f, 1f, 2f, 1f});
@@ -334,7 +323,6 @@ public class Main extends Activity {
         tvExpression.setText(expr.isEmpty() ? "0" : expr);
     }
 
-    // ===== Expression Evaluator (Shunting Yard + RPN) =====
     private double evaluateExpression(String expr) {
         List<String> tokens = tokenize(expr);
         List<String> rpn = toRPN(tokens);
