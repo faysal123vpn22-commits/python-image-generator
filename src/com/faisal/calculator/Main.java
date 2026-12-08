@@ -1,5 +1,7 @@
 package com.faisal.calculator;
 
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -7,8 +9,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.GridLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatButton;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.content.ContextCompat;
@@ -25,7 +27,6 @@ public class Main extends Activity {
     private StringBuilder currentInput = new StringBuilder();
     private StringBuilder historyExpression = new StringBuilder();
 
-    // Button labels in 5 rows x 4 cols
     private static final String[][] BUTTONS = {
             {"C", "(", ")", "%"},
             {"sin", "cos", "tan", "√"},
@@ -35,7 +36,6 @@ public class Main extends Activity {
             {"0", ".", "=", "+"}
     };
 
-    // Colors (Material 3 Dark)
     private static final int BG_COLOR = 0xFF121212;
     private static final int SURFACE_COLOR = 0xFF1E1E1E;
     private static final int PRIMARY_CONTAINER = 0xFF6750A4;
@@ -52,7 +52,6 @@ public class Main extends Activity {
     }
 
     private void buildUI() {
-        // Root ConstraintLayout
         ConstraintLayout root = new ConstraintLayout(this);
         root.setId(View.generateViewId());
         root.setBackgroundColor(BG_COLOR);
@@ -60,7 +59,6 @@ public class Main extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         root.setLayoutParams(rootParams);
 
-        // History TextView (top)
         tvHistory = new TextView(this);
         tvHistory.setId(View.generateViewId());
         tvHistory.setTextSize(18);
@@ -70,7 +68,6 @@ public class Main extends Activity {
         tvHistory.setMaxLines(2);
         tvHistory.setEllipsize(android.text.TextUtils.TruncateAt.END);
 
-        // Current TextView (below history)
         tvCurrent = new TextView(this);
         tvCurrent.setId(View.generateViewId());
         tvCurrent.setTextSize(48);
@@ -80,7 +77,6 @@ public class Main extends Activity {
         tvCurrent.setTypeface(android.graphics.Typeface.MONOSPACE);
         tvCurrent.setText("0");
 
-        // GridLayout for buttons
         GridLayout grid = new GridLayout(this);
         grid.setId(View.generateViewId());
         grid.setColumnCount(4);
@@ -88,43 +84,36 @@ public class Main extends Activity {
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(true);
 
-        // Add views to root
         root.addView(tvHistory);
         root.addView(tvCurrent);
         root.addView(grid);
 
-        // Constraints
         ConstraintSet set = new ConstraintSet();
         set.clone(root);
 
-        // History: top, start, end
         set.connect(tvHistory.getId(), ConstraintSet.TOP, root.getId(), ConstraintSet.TOP, 0);
         set.connect(tvHistory.getId(), ConstraintSet.START, root.getId(), ConstraintSet.START, 0);
         set.connect(tvHistory.getId(), ConstraintSet.END, root.getId(), ConstraintSet.END, 0);
 
-        // Current: below history, start, end
         set.connect(tvCurrent.getId(), ConstraintSet.TOP, tvHistory.getId(), ConstraintSet.BOTTOM, 0);
         set.connect(tvCurrent.getId(), ConstraintSet.START, root.getId(), ConstraintSet.START, 0);
         set.connect(tvCurrent.getId(), ConstraintSet.END, root.getId(), ConstraintSet.END, 0);
 
-        // Grid: below current, start, end, bottom
         set.connect(grid.getId(), ConstraintSet.TOP, tvCurrent.getId(), ConstraintSet.BOTTOM, 16);
         set.connect(grid.getId(), ConstraintSet.START, root.getId(), ConstraintSet.START, 16);
         set.connect(grid.getId(), ConstraintSet.END, root.getId(), ConstraintSet.END, 16);
         set.connect(grid.getId(), ConstraintSet.BOTTOM, root.getId(), ConstraintSet.BOTTOM, 16);
 
-        // Vertical chain for history/current/grid to distribute space if needed
         set.createVerticalChain(root.getId(), ConstraintSet.TOP,
                 new int[]{tvHistory.getId(), tvCurrent.getId(), grid.getId()},
                 null, new float[]{0, 0, 1}, ConstraintSet.CHAIN_SPREAD);
 
         set.applyTo(root);
 
-        // Create buttons
         for (int r = 0; r < BUTTONS.length; r++) {
             for (int c = 0; c < 4; c++) {
                 String label = BUTTONS[r][c];
-                Button btn = createButton(label, r, c);
+                AppCompatButton btn = createButton(label, r, c);
                 GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
                 lp.rowSpec = GridLayout.spec(r, 1f, GridLayout.FILL);
                 lp.columnSpec = GridLayout.spec(c, 1f, GridLayout.FILL);
@@ -138,8 +127,8 @@ public class Main extends Activity {
         setContentView(root);
     }
 
-    private Button createButton(String label, int row, int col) {
-        Button btn = new Button(this, null, 0, com.google.android.material.R.style.Widget_Material3_Button_Elevated);
+    private AppCompatButton createButton(String label, int row, int col) {
+        AppCompatButton btn = new AppCompatButton(this);
         btn.setText(label);
         btn.setTextSize(20);
         btn.setAllCaps(false);
@@ -147,30 +136,40 @@ public class Main extends Activity {
         btn.setMinHeight(0);
         btn.setMinWidth(0);
         btn.setPadding(0, 0, 0, 0);
-        btn.setInscription(null);
 
-        // Style based on button type
         boolean isOperator = label.matches("[÷×\\-+=%]") || label.equals("=");
         boolean isFunction = label.matches("sin|cos|tan|√");
         boolean isClear = label.equals("C");
 
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(28f);
+
         if (isClear) {
-            btn.setBackgroundColor(ContextCompat.getColor(this, android.R.color.transparent));
+            // Outlined style
+            bg.setColor(SURFACE_COLOR);
+            bg.setStroke(2, OUTLINE);
+            btn.setBackground(bg);
             btn.setTextColor(ERROR_COLOR);
-            btn.setBackgroundResource(com.google.android.material.R.drawable.mtrl_btn_outlined_bg);
-            // Custom outline color via tint
-            btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(OUTLINE));
         } else if (isOperator || isFunction) {
-            btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(PRIMARY_CONTAINER));
+            bg.setColor(PRIMARY_CONTAINER);
+            btn.setBackground(bg);
             btn.setTextColor(ON_PRIMARY_CONTAINER);
         } else {
-            btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(SURFACE_COLOR));
+            bg.setColor(SURFACE_COLOR);
+            btn.setBackground(bg);
             btn.setTextColor(ON_SURFACE);
         }
 
+        // Ripple effect via foreground
+        GradientDrawable ripple = new GradientDrawable();
+        ripple.setCornerRadius(28f);
+        ripple.setColor(0x33FFFFFF); // semi-transparent white for ripple
+        btn.setForeground(ripple);
+        btn.setClickable(true);
+        btn.setFocusable(true);
+
         btn.setOnClickListener(v -> onButtonClick(label));
         btn.setOnLongClickListener(v -> {
-            // Haptic feedback on long press
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             return true;
         });
@@ -213,7 +212,7 @@ public class Main extends Activity {
             case "+":
                 appendOperator("+");
                 break;
-            default: // digits and dot
+            default:
                 appendNumber(label);
         }
         updateDisplay();
@@ -224,33 +223,28 @@ public class Main extends Activity {
     }
 
     private void appendNumber(String num) {
-        if (currentInput.length() == 0 && num.equals("0")) return; // prevent leading zero
-        if (num.equals(".") && currentInput.toString().contains(".")) return; // one dot per number
+        if (currentInput.length() == 0 && num.equals("0")) return;
+        if (num.equals(".") && currentInput.toString().contains(".")) return;
         currentInput.append(num);
     }
 
     private void appendOperator(String op) {
         if (currentInput.length() == 0) {
-            // Allow negative sign at start
             if (op.equals("-") && historyExpression.length() == 0) {
                 currentInput.append(op);
                 return;
             }
-            // If last char in history is operator, replace it
             if (historyExpression.length() > 0 && isOperator(historyExpression.charAt(historyExpression.length() - 1))) {
                 historyExpression.setCharAt(historyExpression.length() - 1, op.charAt(0));
             }
             return;
         }
-        // Move current to history with operator
         historyExpression.append(currentInput).append(op);
         currentInput.setLength(0);
     }
 
     private void appendFunction(String func) {
-        // Functions like sin(, cos(, sqrt(
         if (currentInput.length() > 0) {
-            // If there's a number, treat as multiplication? e.g., 2sin( -> 2*sin(
             historyExpression.append(currentInput).append("*");
             currentInput.setLength(0);
         }
@@ -265,6 +259,7 @@ public class Main extends Activity {
         currentInput.setLength(0);
         historyExpression.setLength(0);
         tvCurrent.setText("0");
+        tvCurrent.setTextColor(ON_SURFACE);
         tvHistory.setText("");
     }
 
@@ -272,7 +267,6 @@ public class Main extends Activity {
         if (currentInput.length() == 0 && historyExpression.length() == 0) return;
 
         String fullExpr = historyExpression.toString() + currentInput.toString();
-        // Balance parentheses
         int open = countOccurrences(fullExpr, '(');
         int close = countOccurrences(fullExpr, ')');
         for (int i = 0; i < open - close; i++) fullExpr += ")";
@@ -283,7 +277,7 @@ public class Main extends Activity {
             double result = evaluateExpression(fullExpr);
             String resultStr = formatResult(result);
             tvCurrent.setText(resultStr);
-            // Prepare for next calculation: result becomes current input, history cleared
+            tvCurrent.setTextColor(ON_SURFACE);
             currentInput.setLength(0);
             currentInput.append(resultStr);
             historyExpression.setLength(0);
@@ -320,11 +314,8 @@ public class Main extends Activity {
 
     // ---------- Expression Evaluator (Shunting-yard + RPN) ----------
     private double evaluateExpression(String expr) throws Exception {
-        // Tokenize
         java.util.List<String> tokens = tokenize(expr);
-        // Convert to RPN
         java.util.List<String> rpn = toRPN(tokens);
-        // Evaluate RPN
         return evalRPN(rpn);
     }
 
@@ -341,13 +332,12 @@ public class Main extends Activity {
                     num.setLength(0);
                 }
                 if (c == ' ') continue;
-                // Functions: sin, cos, tan, sqrt
                 if (Character.isLetter(c)) {
                     StringBuilder func = new StringBuilder();
                     while (i < expr.length() && Character.isLetter(expr.charAt(i))) {
                         func.append(expr.charAt(i++));
                     }
-                    i--; // step back
+                    i--;
                     tokens.add(func.toString());
                 } else {
                     tokens.add(String.valueOf(c));
@@ -383,9 +373,9 @@ public class Main extends Activity {
                 while (!stack.isEmpty() && !stack.peek().equals("(")) {
                     output.add(stack.pop());
                 }
-                if (!stack.isEmpty() && stack.peek().equals("(")) stack.pop(); // pop '('
+                if (!stack.isEmpty() && stack.peek().equals("(")) stack.pop();
                 if (!stack.isEmpty() && isFunction(stack.peek())) {
-                    output.add(stack.pop()); // pop function
+                    output.add(stack.pop());
                 }
             } else if (isOperator(token)) {
                 while (!stack.isEmpty() && isOperator(stack.peek()) &&
