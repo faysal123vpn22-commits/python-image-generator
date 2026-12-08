@@ -1,1 +1,1 @@
-{"phase": "setup", "engine": "grex", "model": "", "updated": 1796769325, "events": [], "step": "الوكيل من الكاش — مفيش تثبيت"}
+{"phase": "starting", "engine": "grex", "model": "nvidia/minimax-m3.1-flash", "updated": 1796769327, "events": [], "step": "تهيئة البيئة"}
