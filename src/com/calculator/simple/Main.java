@@ -3,9 +3,9 @@ package com.calculator.simple;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
-import java.util.Locale;
 
 public class Main extends Activity {
 
@@ -18,65 +18,102 @@ public class Main extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // نفترض أننا سنستخدم تصميم XML مُضمن أو سنبني المنطق بالكامل في الكود
-        // نظراً لطلب الكود الكامل في activity_java، سنقوم بتنفيذ المنطق مع افتراض وجود UI مناسبة (GridLayout)
-        // سنركز على منطق الآلة الحاسبة لأنه هو جوهر الطلب.
-        setContentView(R.layout.activity_main); // نفترض وجود هذا الملف لسهولة التنفيذ
 
-        display = findViewById(R.id.displayTextView); // نفترض وجود هذا الـ ID
-        
-        // تهيئة الأزرار (هذا الجزء يتطلب معرفة الـ IDs في XML، لكن سنركز على وظائف الأزرار)
-        setupButtons(); 
-        
-        updateDisplay();
-    }
+        // Create UI programmatically to avoid using R
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT));
+        root.setPadding(16, 16, 16, 16);
+        root.setBackgroundColor(0x121212); // dark background
 
-    private void setupButtons() {
-        // في بيئة البناء التلقائي، يتم ربط الوظائف بالأزرار في الـ layout.
-        // سنفترض وجود مستمعات (Listeners) لجميع الأزرار.
-        // مثال لربط رقم:
-        // findViewById(R.id.btn0).setOnClickListener(v -> onDigitClick("0"));
-        // مثال لربط عملية:
-        // findViewById(R.id.btnAdd).setOnClickListener(v -> onOperatorClick("+"));
-        // ... (يجب تطبيق هذا لكل الأزرار المذكورة في الخطة)
-    }
+        // Display TextView
+        display = new TextView(this);
+        display.setText("0");
+        display.setTextSize(48);
+        display.setTextColor(0xFFFFFFFF);
+        display.setGravity(View.TEXT_ALIGNMENT_END);
+        display.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        display.setBackgroundColor(0x333333);
+        root.addView(display);
 
-    private void onDigitClick(String digit) {
-        if (isNewCalculation) {
-            currentInput = digit;
-            isNewCalculation = false;
-        } else if (currentInput.length() < 15) { // حد أقصى لعدد الخانات
-            currentInput += digit;
+        // GridLayout for buttons (4 columns)
+        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        grid.setColumnCount(4);
+        grid.setLayoutParams(new android.widget.GridLayout.LayoutParams(
+                android.widget.GridLayout.LayoutParams.MATCH_PARENT,
+                android.widget.GridLayout.LayoutParams.WRAP_CONTENT));
+        grid.setPadding(8, 8, 8, 8);
+        root.addView(grid);
+
+        // Button texts in order (row-major)
+        String[] buttonLabels = {
+                "7", "8", "9", "+",
+                "4", "5", "6", "-",
+                "1", "2", "3", "×",
+                "0", ".", "=", "÷",
+                "C", "⌫"
+        };
+
+        for (int i = 0; i < buttonLabels.length; i++) {
+            String label = buttonLabels[i];
+            Button btn = new Button(this);
+            btn.setText(label);
+            btn.setTextSize(32);
+            btn.setBackgroundColor(0x333333);
+            btn.setTextColor(0xFFFFFFFF);
+            btn.setLayoutParams(new android.widget.GridLayout.LayoutParams(
+                    0, // width = 0 means match_parent to column
+                    android.widget.GridLayout.LayoutParams.WRAP_CONTENT));
+            btn.setOnClickListener(v -> handleButtonClick(label));
+            grid.addView(btn);
         }
-        updateDisplay();
+
+        setContentView(root);
     }
 
-    private void onDecimalClick() {
-        if (isNewCalculation) {
-            currentInput = "0.";
-            isNewCalculation = false;
-        } else if (!currentInput.contains(".")) {
-            currentInput += ".";
-        }
-        updateDisplay();
-    }
-
-    private void onOperatorClick(String newOperator) {
-        if (!currentInput.isEmpty() && !isNewCalculation) {
-            try {
-                operand1 = Double.parseDouble(currentInput);
-                operator = newOperator;
-                isNewCalculation = true;
-                // لا نعرض النتيجة حتى يضغط على =
-            } catch (NumberFormatException e) {
-                display.setText("Error");
+    private void handleButtonClick(String text) {
+        switch (text) {
+            case "C":
                 resetState();
-            }
+                updateDisplay();
+                break;
+            case "⌫":
+                if (!currentInput.isEmpty()) {
+                    currentInput = currentInput.substring(0, currentInput.length() - 1);
+                    updateDisplay();
+                }
+                break;
+            case "=":
+                calculate();
+                break;
+            case "+":
+            case "-":
+            case "×":
+            case "÷":
+                if (!currentInput.isEmpty()) {
+                    operand1 = Double.parseDouble(currentInput);
+                    operator = text;
+                    isNewCalculation = true;
+                }
+                break;
+            default: // digits or decimal point
+                if (isNewCalculation) {
+                    currentInput = text;
+                    isNewCalculation = false;
+                } else if (currentInput.length() < 15) {
+                    currentInput += text;
+                }
+                updateDisplay();
+                break;
         }
     }
 
-    private void onEqualsClick() {
-        if (operator.isEmpty() || isNewCalculation) return;
+    private void calculate() {
+        if (operator.isEmpty() || currentInput.isEmpty()) return;
 
         try {
             double operand2 = Double.parseDouble(currentInput);
@@ -94,7 +131,7 @@ public class Main extends Activity {
                     break;
                 case "÷":
                     if (operand2 == 0) {
-                        display.setText("Error: Div by 0");
+                        display.setText("Error");
                         resetState();
                         return;
                     }
@@ -102,29 +139,19 @@ public class Main extends Activity {
                     break;
             }
 
-            // تنسيق النتيجة لتبدو مثل المدخلات
-            currentInput = String.format(Locale.US, "%.10f", result).replaceAll("0*$", "").replaceAll("\\.$", "");
+            // Format result to remove trailing zeros
+            currentInput = String.format(java.util.Locale.US, "%.10f", result)
+                    .replaceTrailingZeros()
+                    .replaceTrailingDot();
             display.setText(currentInput);
-            
-            operand1 = result; // لتسهيل العمليات المتتالية
+
+            operand1 = result;
             operator = "";
             isNewCalculation = true;
 
         } catch (NumberFormatException e) {
             display.setText("Error");
             resetState();
-        }
-    }
-
-    private void onClearClick() {
-        resetState();
-        updateDisplay();
-    }
-    
-    private void onBackspaceClick() {
-        if (!currentInput.isEmpty()) {
-            currentInput = currentInput.substring(0, currentInput.length() - 1);
-            updateDisplay();
         }
     }
 
@@ -140,6 +167,16 @@ public class Main extends Activity {
             display.setText("0");
         } else {
             display.setText(currentInput);
+        }
+    }
+
+    // Helper to remove trailing zeros and dot
+    private static class StringUtil {
+        static String replaceTrailingZeros(String s) {
+            int i = s.length() - 1;
+            while (i > 0 && s.charAt(i) == '0') i--;
+            if (i >= 0 && s.charAt(i) == '.') i--;
+            return s.substring(0, i + 1);
         }
     }
 }
