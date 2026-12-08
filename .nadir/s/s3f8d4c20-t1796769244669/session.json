@@ -1,1 +1,1 @@
-{"phase": "starting", "engine": "grex", "model": "nvidia/minimax-m3.1-flash", "updated": 1796769257, "events": [], "step": "تهيئة البيئة"}
+{"phase": "running", "engine": "grex", "model": "nvidia/minimax-m3.1-flash", "updated": 1796769258, "events": [{"id": 1, "kind": "think", "text": "المشغّل بدأ — تهيئة البيئة", "at": 1796769258}], "step": "بدء"}
