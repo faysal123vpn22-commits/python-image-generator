@@ -59,8 +59,9 @@ public class Main extends Activity {
             rowLayout.setPadding(4, 4, 4, 4);
 
             for (String label : row) {
+                final String btnLabel = label;
                 Button btn = new Button(this);
-                btn.setText(label);
+                btn.setText(btnLabel);
                 btn.setTextSize(32);
                 btn.setBackgroundColor(0xFF333333);
                 btn.setTextColor(0xFFFFFFFF);
@@ -68,7 +69,7 @@ public class Main extends Activity {
                         0, LinearLayout.LayoutParams.WRAP_CONTENT);
                 btnParams.weight = 1;
                 btn.setLayoutParams(btnParams);
-                btn.setOnClickListener(v -> handleButtonClick(label));
+                btn.setOnClickListener(v -> handleButtonClick(btnLabel));
                 rowLayout.addView(btn);
             }
             root.addView(rowLayout);
